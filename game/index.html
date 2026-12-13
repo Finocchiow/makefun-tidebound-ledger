@@ -108,7 +108,7 @@ function log(t){S.log.unshift(t);S.log=S.log.slice(0,9)}
 function banner(t){const b=$('banner');b.textContent=t;b.style.opacity=1;setTimeout(()=>b.style.opacity=0,1100)}
 function draw(n){for(let i=0;i<n;i++){if(!S.deck.length){S.deck=shuffle(S.discard);S.discard=[];if(!S.deck.length)return;log('Discard reshuffled into the deck.')}S.hand.push(S.deck.pop())}}
 function startNode(){
- S.block=0;S.energy=3;S.hand=[];S.discard=[];
+ S.block=0;S.energy=3;S.deck=shuffle([...S.deck,...S.hand,...S.discard]);S.hand=[];S.discard=[];
  if(S.node===2||S.node===6){S.enemy=null;showRest();render();return}
  const elite=S.node===4||S.node===8, boss=S.node===9;
  const base=boss?BOSS:ENEMIES[Math.floor(rng()*ENEMIES.length)];
@@ -168,7 +168,7 @@ function endTurn(){
 }
 function winCombat(){
  const e=S.enemy;if(!e)return;const wasBoss=e.boss,wasElite=e.elite;
- log(`${e.name} pays up and sinks away.`);S.enemy=null;S.hand=[];
+ log(`${e.name} pays up and sinks away.`);S.enemy=null;S.discard.push(...S.hand);S.hand=[];
  if(wasBoss){gameOver(true);return}
  if(wasElite){S.hp=Math.min(S.maxHp,S.hp+6);log('Elite spoils: healed 6 HP.')}
  showReward();
@@ -229,7 +229,8 @@ document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='9')playCard(+e.ke
 newRun();
 // Deterministic screenshot staging (?shot=cover|play|reward|boss) — display only.
 const shot=params.get('shot');
-if(shot==='play'||shot==='cover'){S.tide=7;S.enemy.hp=Math.round(S.enemy.maxHp*.62);S.block=8;log('Undertow surges at high tide!');render()}
+if(shot==='play'){S.tide=7;S.enemy.hp=Math.round(S.enemy.maxHp*.62);S.block=8;log('Undertow surges at high tide!');render()}
+if(shot==='cover'){S.tide=8;S.hand=[{id:'undertow',up:false},{id:'storm',up:false},{id:'bail',up:false},{id:'strike',up:false},{id:'guard',up:false}];S.deck=S.deck.slice(0,5);log('The tide is rising. Spend it or drown.');render()}
 if(shot==='reward'){S.node=3;showReward();render()}
 if(shot==='boss'){S.node=9;S.tide=8;startNode();S.enemy.hp=41;S.block=10;log('The Auditor opens the final page.');render()}
 window.__tide={get S(){return S},playCard,endTurn,setTide,newRun,addReward,CARDS};
