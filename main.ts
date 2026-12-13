@@ -19,8 +19,13 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+// Tidebound Ledger hand-in: the harbour bookkeeper's deckbuilder lives in
+// game/index.html (one self-contained file, no network). This entrypoint
+// stages that page plus the four screenshots and writes the dossier.
+const ENTRY_NAME = 'Tidebound Ledger';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+console.log(`${ENTRY_NAME}: staging game and screenshots into ${out}`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
