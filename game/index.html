@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidebound Ledger</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Georgia,'Times New Roman',serif;background:#06121e;color:#eef3e4;overflow:hidden}
+#app{width:1280px;height:720px;margin:auto;position:relative;background:radial-gradient(900px 500px at 50% 18%,#17445e 0,#0a2438 45%,#05111d 100%);padding:12px 26px}
+#app:before{content:"";position:absolute;inset:auto -60px -130px;height:260px;background:radial-gradient(ellipse at 30% 0,rgba(72,190,205,.35),transparent 60%),radial-gradient(ellipse at 75% 0,rgba(36,130,170,.3),transparent 60%);pointer-events:none}
+header{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:2}
+h1{font-size:36px;letter-spacing:2px;color:#f4d98a;text-shadow:0 3px 0 #5b3b12}.sub{font-style:italic;color:#b9d6d2;font-size:16px;margin-top:2px}
+.stats{display:flex;gap:10px}.pill{background:rgba(4,20,32,.78);border:1px solid #4d7d8c;border-radius:12px;padding:8px 14px;font-size:18px;min-width:104px;text-align:center}.pill b{color:#ffd873;font-size:22px}
+#map{display:flex;align-items:center;gap:0;margin:10px 70px 4px;position:relative;z-index:2}
+.node{width:38px;height:38px;border-radius:50%;border:3px solid #7fa8ad;background:#102f42;display:grid;place-items:center;font-size:21px;flex:none;position:relative}
+.node.done{background:#2e7d6b;border-color:#b7e3c8}.node.now{background:#c9972f;border-color:#ffe9a8;box-shadow:0 0 22px #e9bd55;transform:scale(1.15)}
+.node small{position:absolute;top:40px;font-size:11px;color:#cfe3dc;white-space:nowrap}.link{height:4px;background:#416b78;flex:1}.link.done{background:#57b58d}
+#stage{display:grid;grid-template-columns:250px 1fr 250px;gap:18px;margin-top:24px;position:relative;z-index:2}
+.panel{background:rgba(5,24,38,.82);border:1px solid #527f8d;border-radius:16px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.panel h2{font-size:19px;color:#f4d98a;letter-spacing:1px;margin-bottom:10px}
+#tideNum{font-size:52px;text-align:center;color:#8fe8ef;line-height:1}#tideLabel{text-align:center;color:#cfe9e4;font-style:italic;margin:4px 0 12px}
+#tideBar{display:flex;gap:4px}.seg{height:26px;flex:1;background:#12303f;border:1px solid #396579;border-radius:5px}.seg.on{background:linear-gradient(#9ff3f2,#1d91ad)}.seg.danger.on{background:linear-gradient(#ffd873,#d95336)}
+.note{font-size:14px;line-height:1.45;color:#c8ddd6;margin-top:12px}.note b{color:#ffd873}
+#enemy{text-align:center;padding:8px 10px 14px;background:linear-gradient(rgba(8,34,50,.88),rgba(5,20,34,.9));border:1px solid #6b93a0;border-radius:20px}
+#enemyIcon{font-size:60px;line-height:1.05;filter:drop-shadow(0 14px 14px rgba(0,0,0,.55))}
+#enemyName{font-size:31px;color:#ffe2a0}#enemySub{font-style:italic;color:#b9d6d2}
+.hpbar{height:22px;background:#35151c;border:1px solid #a55;border-radius:11px;overflow:hidden;margin:10px 34px 4px;position:relative}
+.hpfill{height:100%;background:linear-gradient(90deg,#b8323f,#e65d4d);transition:width .3s}.hptext{position:absolute;inset:0;font-size:15px;font-weight:bold;text-shadow:0 1px 2px #000}
+#intent{display:inline-block;margin-top:8px;background:#5c2d16;border:1px solid #e0a458;color:#ffe0ae;border-radius:999px;padding:6px 16px;font-size:18px}
+#log{height:178px;overflow:hidden;font-size:14.5px;line-height:1.5;color:#d5e7de}#log div{border-bottom:1px dashed rgba(130,170,175,.25);padding:3px 0}
+#hand{display:flex;justify-content:center;gap:14px;margin-top:12px;position:relative;z-index:3;min-height:152px}
+.card{width:172px;height:152px;border-radius:16px;border:3px solid #d8bd76;background:linear-gradient(165deg,#f3e5bd,#d9bd7d 55%,#b98f4e);color:#263238;padding:12px;cursor:pointer;box-shadow:0 14px 24px rgba(0,0,0,.45);transition:transform .15s;text-align:left;font-family:inherit}
+.card:hover{transform:translateY(-14px) rotate(-1deg)}.card:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.card .cost{float:right;width:34px;height:34px;border-radius:50%;background:#176b87;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:bold;border:2px solid #eafcff}
+.card h3{font-size:20px;line-height:1.1;min-height:44px}.card .kind{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#6b4d1f;margin:4px 0}
+.card p{font-size:16px;line-height:1.32}.card .tideTag{margin-top:7px;font-weight:bold;color:#075d75}
+#controls{display:flex;justify-content:space-between;align-items:center;margin-top:10px;position:relative;z-index:3}
+button.action{background:#c9972f;border:2px solid #ffe9a8;color:#231603;border-radius:12px;padding:11px 24px;font-size:19px;font-weight:bold;cursor:pointer;font-family:inherit}
+button.ghost{background:transparent;color:#cfe3dc;border:1px solid #6b93a0;border-radius:10px;padding:9px 16px;cursor:pointer;font-family:inherit}
+#overlay{position:absolute;inset:0;background:rgba(3,12,20,.86);display:none;place-items:center;z-index:10}
+.sheet{width:880px;background:linear-gradient(#f3e5bd,#dec084);color:#263238;border-radius:22px;border:4px solid #8a6428;padding:34px 42px;text-align:center;box-shadow:0 30px 70px #000}
+.sheet h2{font-size:44px;margin-bottom:10px}.sheet p{font-size:20px;line-height:1.45}
+.choices{display:flex;gap:16px;justify-content:center;margin-top:24px}.choices .card{height:190px}
+#banner{position:absolute;top:250px;left:0;right:0;text-align:center;font-size:64px;font-weight:bold;color:#bffcff;text-shadow:0 4px 0 #075d75,0 10px 30px #000;z-index:8;pointer-events:none;opacity:0;transition:opacity .25s}
+@media(max-width:1280px){#app{transform-origin:top left}}
+</style></head><body>
+<div id="app">
+<header><div><h1>⚓ TIDEBOUND LEDGER</h1><div class="sub">Collect every drowned debt before the harbour floods.</div></div>
+<div class="stats"><div class="pill">❤️ HP<br><b id="hp">40/40</b></div><div class="pill">🛡️ Block<br><b id="block">0</b></div><div class="pill">⚡ Energy<br><b id="energy">3</b></div><div class="pill">🃏 Deck<br><b id="deckN">5</b></div><div class="pill">♻️ Discard<br><b id="discN">0</b></div></div></header>
+<div id="map"></div>
+<div id="stage">
+<aside class="panel"><h2>🌊 THE TIDE</h2><div id="tideNum">3</div><div id="tideLabel">Slack water</div><div id="tideBar"></div>
+<div class="note"><b>Low Tide</b> cards bite at TIDE ≤ 3.<br><b>High Tide</b> cards surge at TIDE ≥ 7.<br>At <b>10, FLOOD:</b> everyone takes 6 unblockable damage, discard reshuffles, TIDE resets to 4.</div>
+<div class="note" id="seedNote"></div></aside>
+<main id="enemy"><div id="enemyIcon">🦀</div><div id="enemyName">—</div><div id="enemySub"></div>
+<div class="hpbar"><div class="hpfill" id="enemyFill"></div><div class="hptext" id="enemyHp"></div></div>
+<div id="intent"></div></main>
+<aside class="panel"><h2>📒 HARBOUR LOG</h2><div id="log"></div></aside>
+</div>
+<div id="hand"></div>
+<div id="controls"><button class="ghost" id="restart">↻ Restart run (same seed)</button><div id="hint">Play cards, mind the tide, then end your turn.</div><button class="action" id="end">End Turn →</button></div>
+<div id="banner"></div>
+<div id="overlay"><div class="sheet" id="sheet"></div></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let seed=parseInt(params.get('seed')||'20261213',10)||20261213;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rng=mulberry(seed);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const CARDS={
+ strike:{name:'Strike',cost:1,kind:'Attack',text:'Deal 6 damage.',dmg:6},
+ guard:{name:'Guard',cost:1,kind:'Skill',text:'Gain 5 Block.',block:5},
+ bail:{name:'Bail Water',cost:0,kind:'Skill',text:'Lower TIDE by 2. Draw 1.',tide:-2,draw:1},
+ current:{name:'Call Current',cost:0,kind:'Skill',text:'Raise TIDE by 2. Draw 1.',tide:2,draw:1},
+ undertow:{name:'Undertow',cost:1,kind:'Attack · High Tide',text:'Deal 5 damage. At TIDE ≥ 7, deal 13 instead.',dmg:5,high:13},
+ ebb:{name:'Ebb Blade',cost:1,kind:'Attack · Low Tide',text:'Deal 5 damage. At TIDE ≤ 3, deal 12 instead.',dmg:5,low:12},
+ slack:{name:'Slackwater Guard',cost:1,kind:'Skill · Low Tide',text:'Gain 6 Block. At TIDE ≤ 3, gain 13 instead.',block:6,lowBlock:13},
+ storm:{name:'Storm Dividend',cost:2,kind:'Attack · High Tide',text:'Deal 9 damage. At TIDE ≥ 7, deal 18 and draw 1.',dmg:9,high:18,highDraw:1},
+ harpoon:{name:'Harpoon Ledger',cost:1,kind:'Attack',text:'Deal 8 damage. Raise TIDE by 1.',dmg:8,tide:1},
+ anchor:{name:'Drop Anchor',cost:1,kind:'Skill',text:'Gain 8 Block. Lower TIDE by 1.',block:8,tide:-1},
+ interest:{name:'Drowning Interest',cost:1,kind:'Attack',text:'Deal 4 damage, plus 1 per point of TIDE.',dmg:4,perTide:1},
+ siphon:{name:'Bilge Siphon',cost:1,kind:'Attack',text:'Deal 7 damage. Heal 2 HP.',dmg:7,heal:2},
+ chart:{name:'Chart the Shoals',cost:0,kind:'Skill',text:'Draw 2 cards. Lower TIDE by 1.',draw:2,tide:-1},
+ broadside:{name:'Broadside Audit',cost:2,kind:'Attack',text:'Deal 15 damage.',dmg:15},
+ lantern:{name:'Lantern of Due Dates',cost:1,kind:'Skill',text:'Gain 4 Block and 1 Energy next turn.',block:4,nextEnergy:1},
+};
+const POOL=['undertow','ebb','slack','storm','harpoon','anchor','interest','siphon','chart','broadside','lantern','bail','current'];
+const ENEMIES=[
+ {name:'Debt Crab',icon:'🦀',sub:'owes three pearls and a button',hp:26,moves:[['attack',7],['attack',9],['block',8]]},
+ {name:'Ledger Eel',icon:'🐍',sub:'its signature keeps slipping away',hp:30,moves:[['attack',8],['buff',2],['attack',10]]},
+ {name:'Barnacle Brute',icon:'🦪',sub:'has not paid rent since the last century',hp:42,moves:[['block',10],['attack',11],['attack',13]]},
+ {name:'Gull Accountant',icon:'🕊️',sub:'audits chips, pays in screaming',hp:28,moves:[['attack',6],['attack',6],['buff',3]]},
+ {name:'Drowned Tollkeeper',icon:'👻',sub:'still collecting for a bridge long gone',hp:38,moves:[['attack',10],['block',9],['attack',14]]},
+ {name:'Kraken Clerk',icon:'🐙',sub:'eight arms, none of them signing',hp:48,moves:[['attack',12],['buff',2],['attack',15]]},
+];
+const BOSS={name:'Auditor of Drowned Debts',icon:'🦑',sub:'every unpaid wave, itemised',hp:86,moves:[['attack',12],['block',12],['attack',16],['buff',3]]};
+const NODES=[['⚔️','Fight'],['⚔️','Fight'],['🏕️','Rest'],['⚔️','Fight'],['⭐','Elite'],['⚔️','Fight'],['🏕️','Rest'],['⚔️','Fight'],['⭐','Elite'],['🦑','Boss']];
+let S;
+function newRun(){
+ rng=mulberry(seed);
+ S={node:0,hp:40,maxHp:40,block:0,energy:3,nextEnergy:0,tide:3,turn:1,over:false,
+    deck:shuffle(['strike','strike','strike','strike','guard','guard','guard','guard','bail','current'].map(id=>({id,up:false}))),
+    hand:[],discard:[],enemy:null,log:[]};
+ log('A new ledger opens. Ten debts stand between you and dry land.');
+ startNode();
+}
+function log(t){S.log.unshift(t);S.log=S.log.slice(0,9)}
+function banner(t){const b=$('banner');b.textContent=t;b.style.opacity=1;setTimeout(()=>b.style.opacity=0,1100)}
+function draw(n){for(let i=0;i<n;i++){if(!S.deck.length){S.deck=shuffle(S.discard);S.discard=[];if(!S.deck.length)return;log('Discard reshuffled into the deck.')}S.hand.push(S.deck.pop())}}
+function startNode(){
+ S.block=0;S.energy=3;S.hand=[];S.discard=[];
+ if(S.node===2||S.node===6){S.enemy=null;showRest();render();return}
+ const elite=S.node===4||S.node===8, boss=S.node===9;
+ const base=boss?BOSS:ENEMIES[Math.floor(rng()*ENEMIES.length)];
+ const scale=boss?1:(elite?1.35:1+S.node*0.06);
+ S.enemy={...base,maxHp:Math.round(base.hp*scale),hp:Math.round(base.hp*scale),block:0,str:0,move:0,elite,boss,phase2:false};
+ if(elite)S.enemy.name='Elite '+S.enemy.name;
+ log(`Node ${S.node+1}: ${S.enemy.name} surfaces.`);
+ draw(5);render();
+}
+function intent(){const e=S.enemy;if(!e)return null;const m=e.moves[e.move%e.moves.length];return{type:m[0],value:m[1]+(m[0]==='attack'?e.str:0)}}
+function hurtEnemy(n){const e=S.enemy;const blocked=Math.min(e.block,n);e.block-=blocked;e.hp-=n-blocked;log(`You deal ${n-blocked} damage${blocked?` (${blocked} blocked)`:''}.`);if(e.hp<=0)winCombat()}
+function hurtPlayer(n,unblockable){const blocked=unblockable?0:Math.min(S.block,n);S.block-=blocked;S.hp-=n-blocked;log(`You take ${n-blocked} damage${blocked?` (${blocked} blocked)`:''}.`);if(S.hp<=0){S.hp=0;gameOver(false)}}
+function setTide(n){S.tide=Math.max(0,Math.min(10,n));if(S.tide>=10)flood()}
+function flood(){
+ banner('🌊 FLOOD!');log('FLOOD! Everyone takes 6 unblockable damage.');
+ S.tide=4;S.deck=shuffle([...S.deck,...S.discard]);S.discard=[];
+ if(S.enemy&&S.enemy.hp>0){S.enemy.hp-=6;log(`${S.enemy.name} is battered by the flood.`)}
+ hurtPlayer(6,true);
+ if(S.enemy&&S.enemy.hp<=0&&!S.over)winCombat();
+}
+function playCard(i){
+ if(S.over||!S.enemy)return;const c=S.hand[i],d=CARDS[c.id];
+ if(d.cost>S.energy)return;S.energy-=d.cost;S.hand.splice(i,1);S.discard.push(c);
+ const up=c.up?3:0;log(`Played ${d.name}${c.up?' +':''}.`);
+ if(d.tide)setTide(S.tide+d.tide);
+ if(S.over||!S.enemy){render();return}
+ let dmg=d.dmg?d.dmg+up:0;
+ if(d.high&&S.tide>=7)dmg=d.high+up;
+ if(d.low&&S.tide<=3)dmg=d.low+up;
+ if(d.perTide)dmg+=S.tide;
+ if(dmg)hurtEnemy(dmg);
+ if(S.over||!S.enemy){render();return}
+ let blk=d.block?d.block+up:0;
+ if(d.lowBlock&&S.tide<=3)blk=d.lowBlock+up;
+ if(blk){S.block+=blk;log(`Gained ${blk} Block.`)}
+ if(d.heal){S.hp=Math.min(S.maxHp,S.hp+d.heal);log(`Healed ${d.heal} HP.`)}
+ if(d.nextEnergy)S.nextEnergy+=d.nextEnergy;
+ let dr=d.draw||0;if(d.highDraw&&S.tide>=7)dr+=d.highDraw;
+ if(dr)draw(dr);
+ render();
+}
+function endTurn(){
+ if(S.over||!S.enemy)return;
+ S.discard.push(...S.hand);S.hand=[];
+ const e=S.enemy,it=intent();
+ if(it.type==='attack'){log(`${e.name} attacks for ${it.value}.`);hurtPlayer(it.value)}
+ else if(it.type==='block'){e.block+=it.value;log(`${e.name} gains ${it.value} Block.`)}
+ else{e.str+=it.value;log(`${e.name} swells with +${it.value} Strength.`)}
+ if(S.over){render();return}
+ e.move++;S.turn++;
+ const rise=e.boss&&e.hp<e.maxHp/2?2:1;
+ if(e.boss&&e.hp<e.maxHp/2&&!e.phase2){e.phase2=true;banner('THE AUDITOR RAGES');log('Boss phase two: the TIDE now rises +2 each turn.')}
+ S.block=0;S.energy=3+S.nextEnergy;S.nextEnergy=0;
+ setTide(S.tide+rise);log(`Turn ${S.turn}. TIDE rises to ${S.tide}.`);
+ if(!S.over&&S.enemy)draw(5);
+ render();
+}
+function winCombat(){
+ const e=S.enemy;if(!e)return;const wasBoss=e.boss,wasElite=e.elite;
+ log(`${e.name} pays up and sinks away.`);S.enemy=null;S.hand=[];
+ if(wasBoss){gameOver(true);return}
+ if(wasElite){S.hp=Math.min(S.maxHp,S.hp+6);log('Elite spoils: healed 6 HP.')}
+ showReward();
+}
+function showReward(){
+ const picks=shuffle([...POOL]).slice(0,3);
+ $('sheet').innerHTML=`<h2>💰 Debt collected!</h2><p>Node ${S.node+1} cleared. Add one card to your ledger-deck, or skip.</p>
+ <div class="choices">${picks.map(id=>cardHTML({id,up:false},`addReward('${id}')`)).join('')}</div>
+ <p style="margin-top:20px"><button class="action" onclick="addReward(null)">Skip reward →</button></p>`;
+ $('overlay').style.display='grid';
+}
+function addReward(id){if(id){S.deck.push({id,up:false});log(`Added ${CARDS[id].name} to your deck.`)}S.node++;$('overlay').style.display='none';startNode()}
+function showRest(){
+ $('sheet').innerHTML=`<h2>🏕️ A dry rock</h2><p>Node ${S.node+1}. The gulls pretend not to know you. Rest, or sharpen one card forever?</p>
+ <div class="choices"><button class="action" onclick="restHeal()">❤️ Heal 12 HP</button>
+ <button class="action" onclick="restUpgrade()">⬆️ Upgrade a card (+3)</button></div>`;
+ $('overlay').style.display='grid';
+}
+function restHeal(){S.hp=Math.min(S.maxHp,S.hp+12);log('Rested: healed 12 HP.');S.node++;$('overlay').style.display='none';startNode()}
+function restUpgrade(){
+ const all=[...S.deck,...S.discard].filter(c=>!c.up);
+ if(!all.length){restHeal();return}
+ const c=all[Math.floor(rng()*all.length)];c.up=true;log(`Upgraded ${CARDS[c.id].name} (+3).`);
+ S.node++;$('overlay').style.display='none';startNode();
+}
+function gameOver(won){
+ S.over=true;
+ $('sheet').innerHTML=won
+  ?`<h2>🏆 THE LEDGER BALANCES!</h2><p>The Auditor of Drowned Debts stamps your final page <b>PAID IN FULL</b>.<br>You finished with ${S.hp} HP on turn ${S.turn}.</p><div class="choices"><button class="action" onclick="seed++;newRun();document.getElementById('overlay').style.display='none'">↻ New run (seed ${seed+1})</button></div>`
+  :`<h2>🌊 CLAIMED BY THE TIDE</h2><p>Your ledger sinks at node ${S.node+1}. The sea keeps excellent records.</p><div class="choices"><button class="action" onclick="newRun();document.getElementById('overlay').style.display='none'">↻ Try again (same seed)</button></div>`;
+ $('overlay').style.display='grid';render();
+}
+function cardHTML(c,onclick,disabled){
+ const d=CARDS[c.id];
+ const tag=d.high?`<div class="tideTag">${S.tide>=7?'🌊 HIGH TIDE ACTIVE':'High Tide ≥ 7'}</div>`:d.low||d.lowBlock?`<div class="tideTag">${S.tide<=3?'🏖️ LOW TIDE ACTIVE':'Low Tide ≤ 3'}</div>`:'';
+ return `<button class="card" ${disabled?'disabled':''} onclick="${onclick}"><span class="cost">${d.cost}</span><h3>${d.name}${c.up?' +':''}</h3><div class="kind">${d.kind}</div><p>${d.text}</p>${tag}</button>`;
+}
+function render(){
+ $('hp').textContent=`${S.hp}/${S.maxHp}`;$('block').textContent=S.block;$('energy').textContent=S.energy;
+ $('deckN').textContent=S.deck.length;$('discN').textContent=S.discard.length;
+ $('seedNote').innerHTML=`Run seed <b>${seed}</b> · Node ${Math.min(S.node+1,10)}/10 · Turn ${S.turn}`;
+ $('map').innerHTML=NODES.map((n,i)=>`${i?`<div class="link ${i<=S.node?'done':''}"></div>`:''}<div class="node ${i<S.node?'done':i===S.node?'now':''}">${n[0]}<small>${n[1]}</small></div>`).join('');
+ $('tideNum').textContent=S.tide;
+ $('tideLabel').textContent=S.tide<=3?'🏖️ Low tide — Ebb cards bite':S.tide>=7?'🌊 High tide — surge cards live':'Slack water';
+ $('tideBar').innerHTML=Array.from({length:10},(_,i)=>`<div class="seg ${i<S.tide?'on':''} ${i>=7?'danger':''}"></div>`).join('');
+ const e=S.enemy;
+ if(e){$('enemyIcon').textContent=e.icon;$('enemyName').textContent=e.name;$('enemySub').textContent=e.sub+(e.block?` · 🛡️ ${e.block} Block`:'')+(e.str?` · 💪 +${e.str}`:'');
+  $('enemyFill').style.width=Math.max(0,e.hp/e.maxHp*100)+'%';$('enemyHp').textContent=`${Math.max(0,e.hp)} / ${e.maxHp} HP`;
+  const it=intent();$('intent').textContent=it.type==='attack'?`⚔️ Intent: attack ${it.value}`:it.type==='block'?`🛡️ Intent: gain ${it.value} Block`:`💪 Intent: +${it.value} Strength`;
+ }else{$('enemyIcon').textContent='🌅';$('enemyName').textContent='Calm water';$('enemySub').textContent='choose your reward';$('enemyFill').style.width='0%';$('enemyHp').textContent='';$('intent').textContent='—'}
+ $('log').innerHTML=S.log.map(t=>`<div>${t}</div>`).join('');
+ $('hand').innerHTML=S.hand.map((c,i)=>cardHTML(c,`playCard(${i})`,CARDS[c.id].cost>S.energy)).join('');
+ $('end').disabled=S.over||!S.enemy;
+}
+$('end').onclick=endTurn;
+$('restart').onclick=()=>{$('overlay').style.display='none';newRun()};
+document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='9')playCard(+e.key-1);if(e.key==='Enter'||e.key===' ')endTurn()});
+newRun();
+// Deterministic screenshot staging (?shot=cover|play|reward|boss) — display only.
+const shot=params.get('shot');
+if(shot==='play'||shot==='cover'){S.tide=7;S.enemy.hp=Math.round(S.enemy.maxHp*.62);S.block=8;log('Undertow surges at high tide!');render()}
+if(shot==='reward'){S.node=3;showReward();render()}
+if(shot==='boss'){S.node=9;S.tide=8;startNode();S.enemy.hp=41;S.block=10;log('The Auditor opens the final page.');render()}
+window.__tide={get S(){return S},playCard,endTurn,setTide,newRun,addReward,CARDS};
+</script></body></html>
